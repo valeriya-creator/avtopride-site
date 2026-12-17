@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Карточка автомобиля - АвтоПрайд</title>
+    <meta name="description" content="Характеристики, цена и форма заявки на автомобиль из каталога автосалона «АвтоПрайд».">
+    <link rel="icon" type="image/png" href="img/logo-emblem.png">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <a class="logo" href="index.html">
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="4" y="4" width="112" height="112" rx="26" fill="#1F5C99"/>
+            <path d="M36 94 L60 24 L84 94" fill="none" stroke="#ffffff" stroke-width="11"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M45 70 L60 54 L75 70" fill="none" stroke="#7EB3E3" stroke-width="9"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        АвтоПрайд
+    </a>
+    <button id="burger" aria-label="Открыть меню">&#9776;</button>
+    <nav>
+        <ul id="menu">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html" class="active">Каталог</a></li>
+            <li><a href="services.html">Услуги</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+            <li><a href="about.html">О салоне</a></li>
+            <li><a href="contacts.html#request" class="menu-cta">Тест-драйв</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section class="container">
+    <p><a href="catalog.html">&larr; Вернуться в каталог</a></p>
+
+    <!-- Сюда main.js вставляет фото, характеристики и комплектацию выбранного авто (car.html?id=N) -->
+    <div class="car-detail" id="car-detail"></div>
+
+    <!-- Форма заявки на тест-драйв: имя, телефон, дата (требование ТЗ, функция 4) -->
+    <div class="form-box" id="request">
+        <h2>Записаться на тест-драйв</h2>
+        <form id="request-form" novalidate>
+            <label for="req-name">Ваше имя</label>
+            <input type="text" id="req-name" placeholder="Иван Иванов">
+
+            <label for="req-phone">Телефон</label>
+            <input type="tel" id="req-phone" placeholder="+7 (900) 123-45-67">
+
+            <label for="req-date">Желаемая дата визита</label>
+            <input type="date" id="req-date">
+
+            <label for="req-car">Автомобиль</label>
+            <select id="req-car"></select>
+
+            <div class="error" id="request-msg"></div>
+            <button class="btn" type="submit">Отправить заявку</button>
+            <div class="req-note">Отправляя заявку, вы соглашаетесь на обработку персональных данных.</div>
+        </form>
+    </div>
+</section>
+
+<footer>
+    <ul class="footer-menu">
+        <li><a href="index.html">Главная</a></li>
+        <li><a href="catalog.html">Каталог</a></li>
+        <li><a href="services.html">Услуги</a></li>
+        <li><a href="contacts.html">Контакты</a></li>
+        <li><a href="about.html">О салоне</a></li>
+        <li><a href="contacts.html#request">Тест-драйв</a></li>
+    </ul>
+    <div>© 2026 Автосалон «АвтоПрайд» · г. Екатеринбург, ул. Автозаводская, 12 · +7 (343) 200-12-34 · ежедневно с 9:00 до 21:00</div>
+    <div class="footer-note">Цены и комплектации не являются публичной офертой.</div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

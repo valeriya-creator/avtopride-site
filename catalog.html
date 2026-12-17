@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Каталог автомобилей - АвтоПрайд</title>
+    <meta name="description" content="Каталог автомобилей автосалона «АвтоПрайд» с фильтрами по марке, кузову, коробке передач и цене.">
+    <link rel="icon" type="image/png" href="img/logo-emblem.png">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <a class="logo" href="index.html">
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="4" y="4" width="112" height="112" rx="26" fill="#1F5C99"/>
+            <path d="M36 94 L60 24 L84 94" fill="none" stroke="#ffffff" stroke-width="11"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M45 70 L60 54 L75 70" fill="none" stroke="#7EB3E3" stroke-width="9"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        АвтоПрайд
+    </a>
+    <button id="burger" aria-label="Открыть меню">&#9776;</button>
+    <nav>
+        <ul id="menu">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html" class="active">Каталог</a></li>
+            <li><a href="services.html">Услуги</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+            <li><a href="about.html">О салоне</a></li>
+            <li><a href="contacts.html#request" class="menu-cta">Тест-драйв</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section class="container">
+    <h1>Автомобили в наличии</h1>
+    <p>Выберите удобные параметры - список обновится автоматически. Нажмите «Подробнее», чтобы открыть карточку автомобиля.</p>
+
+    <!-- Панель фильтров над списком (решение «Затруднения 3» Дня 2). Списки марок и кузовов заполняет main.js -->
+    <div class="filters">
+        <div>
+            <label for="f-brand">Марка</label>
+            <select id="f-brand"><option value="">Любая</option></select>
+        </div>
+        <div>
+            <label for="f-body">Тип кузова</label>
+            <select id="f-body"><option value="">Любой</option></select>
+        </div>
+        <div>
+            <label for="f-gearbox">Коробка передач</label>
+            <select id="f-gearbox">
+                <option value="">Любая</option>
+                <option value="МКПП">МКПП</option>
+                <option value="АКПП">АКПП</option>
+                <option value="CVT">CVT</option>
+            </select>
+        </div>
+        <div>
+            <label for="f-from">Цена от, ₽</label>
+            <input type="number" id="f-from" placeholder="500000" min="0" step="10000">
+        </div>
+        <div>
+            <label for="f-to">Цена до, ₽</label>
+            <input type="number" id="f-to" placeholder="3000000" min="0" step="10000">
+        </div>
+        <div>
+            <label for="f-sort">Сортировка</label>
+            <select id="f-sort">
+                <option value="">Без сортировки</option>
+                <option value="price-asc">Сначала дешевле</option>
+                <option value="price-desc">Сначала дороже</option>
+                <option value="year">Сначала новее</option>
+            </select>
+        </div>
+        <div>
+            <button class="btn" id="f-apply">Показать</button>
+            <button class="btn btn-muted" id="f-reset">Сбросить</button>
+        </div>
+    </div>
+
+    <p class="count-note" id="catalog-count"></p>
+
+    <!-- Сюда main.js вставляет карточки -->
+    <div class="cars-grid" id="catalog-grid"></div>
+</section>
+
+<footer>
+    <ul class="footer-menu">
+        <li><a href="index.html">Главная</a></li>
+        <li><a href="catalog.html">Каталог</a></li>
+        <li><a href="services.html">Услуги</a></li>
+        <li><a href="contacts.html">Контакты</a></li>
+        <li><a href="about.html">О салоне</a></li>
+        <li><a href="contacts.html#request">Тест-драйв</a></li>
+    </ul>
+    <div>© 2026 Автосалон «АвтоПрайд» · г. Екатеринбург, ул. Автозаводская, 12 · +7 (343) 200-12-34 · ежедневно с 9:00 до 21:00</div>
+    <div class="footer-note">Цены и комплектации не являются публичной офертой.</div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Служебные файлы операционных систем
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Временные файлы редакторов
+*.tmp
+*.bak
+*~
+.vscode/
+.idea/
+
+# Системные папки
+node_modules/

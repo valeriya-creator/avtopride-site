@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Услуги и условия покупки - АвтоПрайд</title>
+    <meta name="description" content="Услуги автосалона «АвтоПрайд»: кредит, обмен (Trade-in), сервисное обслуживание, тест-драйв.">
+    <link rel="icon" type="image/png" href="img/logo-emblem.png">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <a class="logo" href="index.html">
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="4" y="4" width="112" height="112" rx="26" fill="#1F5C99"/>
+            <path d="M36 94 L60 24 L84 94" fill="none" stroke="#ffffff" stroke-width="11"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M45 70 L60 54 L75 70" fill="none" stroke="#7EB3E3" stroke-width="9"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        АвтоПрайд
+    </a>
+    <button id="burger" aria-label="Открыть меню">&#9776;</button>
+    <nav>
+        <ul id="menu">
+            <li><a href="index.html">Главная</a></li>
+            <li><a href="catalog.html">Каталог</a></li>
+            <li><a href="services.html" class="active">Услуги</a></li>
+            <li><a href="contacts.html">Контакты</a></li>
+            <li><a href="about.html">О салоне</a></li>
+            <li><a href="contacts.html#request" class="menu-cta">Тест-драйв</a></li>
+        </ul>
+    </nav>
+</header>
+
+<section class="container">
+    <h1>Услуги и условия покупки</h1>
+    <p>Все условия можно рассчитать в салоне за одну встречу: менеджер подберёт автомобиль, программу кредитования и примет ваш старый автомобиль в зачёт. Ниже - три основных направления работы салона и сводная таблица условий.</p>
+
+    <!-- Подраздел «Кредит» (структура раздела из Дня 2) -->
+    <h2 id="credit">Кредит</h2>
+    <p>Работаем с тремя банками-партнёрами. Первоначальный взнос - от 10% стоимости автомобиля, срок кредита - от 1 до 7 лет. Предварительное решение приходит в течение 15 минут, для заявки нужен только паспорт. Оформить можно одновременно с покупкой: кредитный менеджер находится в том же зале.</p>
+
+    <!-- Подраздел «Обмен (Trade-in)» - путь сценария 2 (Мария, семейный покупатель) -->
+    <h2 id="tradein">Обмен автомобиля (Trade-in)</h2>
+    <p>Ваш старый автомобиль оценивается бесплатно за 30 минут. Оцененная сумма идёт в зачёт стоимости нового автомобиля, доплату можно оформить в кредит. Принимаем автомобили любых марок и годов выпуска; перед оценкой достаточно приехать на осмотр с документами (ПТС, СТС).</p>
+
+    <!-- Подраздел «Сервис» -->
+    <h2 id="service">Сервисное обслуживание</h2>
+    <p>В нашем сервисе проходят техобслуживание, диагностику и ремонт. На все работы даётся гарантия 1 год. Запись на сервис - по телефону или через форму на странице контактов.</p>
+
+    <h2>Условия услуг</h2>
+    <div class="table-wrap">
+        <table class="services-table">
+            <tr><th>Услуга</th><th>Условия</th><th>Срок</th></tr>
+            <tr><td>Кредит</td><td>взнос от 10%, ставка от 4,9%</td><td>решение - 15 минут</td></tr>
+            <tr><td>Trade-in</td><td>бесплатная оценка, зачёт в стоимость</td><td>оценка - 30 минут</td></tr>
+            <tr><td>Тест-драйв</td><td>бесплатно, по записи</td><td>30-40 минут</td></tr>
+            <tr><td>Сервис (ТО)</td><td>гарантия на работы 1 год</td><td>от 1 рабочего дня</td></tr>
+        </table>
+    </div>
+
+    <p style="margin-top:20px"><a class="btn" href="contacts.html">Записаться на консультацию или тест-драйв</a></p>
+</section>
+
+<footer>
+    <ul class="footer-menu">
+        <li><a href="index.html">Главная</a></li>
+        <li><a href="catalog.html">Каталог</a></li>
+        <li><a href="services.html">Услуги</a></li>
+        <li><a href="contacts.html">Контакты</a></li>
+        <li><a href="about.html">О салоне</a></li>
+        <li><a href="contacts.html#request">Тест-драйв</a></li>
+    </ul>
+    <div>© 2026 Автосалон «АвтоПрайд» · г. Екатеринбург, ул. Автозаводская, 12 · +7 (343) 200-12-34 · ежедневно с 9:00 до 21:00</div>
+    <div class="footer-note">Цены и комплектации не являются публичной офертой.</div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
