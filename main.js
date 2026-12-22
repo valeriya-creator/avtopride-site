@@ -5,16 +5,51 @@
 // ============================================================
 
 // ---------- Мобильное меню (бургер) ----------
+// Панель выпадает под шапкой; закрывается по ссылке, Escape и щелчку мимо меню
 function initMenu() {
     const burger = document.getElementById("burger");
+    const nav = document.querySelector("header nav");
     const menu = document.getElementById("menu");
-    if (!burger || !menu) return;
+    if (!burger || !nav || !menu) return;
+
+    function setMenu(open) {
+        nav.classList.toggle("open", open);
+        burger.setAttribute("aria-expanded", String(open));
+        burger.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+        burger.innerHTML = open ? "&#10005;" : "&#9776;"; // крестик вместо трёх полосок
+    }
+
     burger.addEventListener("click", function () {
-        menu.classList.toggle("open");
+        setMenu(!nav.classList.contains("open"));
     });
     // После перехода по ссылке меню закрывается, чтобы не закрывать контент на телефоне
     menu.addEventListener("click", function (e) {
-        if (e.target.tagName === "A") menu.classList.remove("open");
+        if (e.target.tagName === "A") setMenu(false);
+    });
+    document.addEventListener("click", function (e) {
+        if (nav.classList.contains("open") && !nav.contains(e.target) && !burger.contains(e.target)) {
+            setMenu(false);
+        }
+    });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") setMenu(false);
+    });
+}
+
+// ---------- Переключение тёмной/светлой темы ----------
+function initThemeToggle() {
+    const btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    function updateLabel() {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        btn.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
+    }
+    updateLabel();
+    btn.addEventListener("click", function () {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("av-theme", next); } catch (e) {}
+        updateLabel();
     });
 }
 
@@ -284,6 +319,7 @@ function initContactForm() {
 // ---------- Запуск всего при загрузке страницы ----------
 document.addEventListener("DOMContentLoaded", function () {
     initMenu();
+    initThemeToggle();
     initHomeCars();
     initCatalog();
     initCarPage();
