@@ -3,31 +3,81 @@
    Цвета выбраны в Colorscheme: тёмно-синий (доверие) + белый.
    Акцентный синий #1F5C99 - только кнопки и цены.
    Шрифты системные (Verdana, Arial) - сайт работает без интернета.
+   Тема: светлая по умолчанию + тёмная ([data-theme="dark"]).
    ============================================================ */
 :root {
-    --primary: #16324F;   /* тёмно-синий: шапка, заголовки */
-    --accent: #1F5C99;    /* синий: кнопки, ссылки, цены */
-    --light: #E9EDF2;     /* светло-серый фон блоков */
-    --bg: #FFFFFF;        /* фон страницы */
-    --text: #2C3440;      /* основной текст */
-    --muted: #5A6472;     /* второстепенный текст */
+    color-scheme: light;
+    --primary: #16324F;      /* фирменный тёмно-синий: таблицы, логотип */
+    --header-bg: #16324F;    /* фон шапки и подвала */
+    --header-ink: #FFFFFF;   /* текст в шапке */
+    --heading: #16324F;      /* цвет заголовков на странице */
+    --accent: #1F5C99;       /* синий: кнопки, ссылки, цены */
+    --accent-hover: #16324F;
+    --on-accent: #FFFFFF;    /* текст на синих кнопках */
+    --light: #E9EDF2;        /* светло-серые панели */
+    --bg: #FFFFFF;           /* фон страницы */
+    --text: #2C3440;         /* основной текст */
+    --muted: #5A6472;        /* второстепенный текст */
+    --card: #FFFFFF;         /* карточки */
+    --border: #D8DEE6;       /* рамки карточек и таблиц */
+    --field: #FFFFFF;        /* поля форм */
+    --field-border: #C4CCD6;
+    --btn-muted: #8A97A5;
+    --ok: #1E7B34;
+    --err: #C0392B;
+    --dot: rgba(22, 50, 79, .07);        /* точечный узор фона */
+    --stripe: rgba(31, 92, 153, .07);    /* диагональные полосы панелей */
+    --logo-plaque: #16324F;
+    --hero-overlay: rgba(22, 50, 79, .78);
+}
+
+/* --- Тёмная тема: включается атрибутом data-theme="dark" на <html> --- */
+[data-theme="dark"] {
+    color-scheme: dark;
+    --header-bg: #0F1C2E;
+    --header-ink: #F2F6FB;
+    --heading: #DCE7F3;
+    --accent: #7EB3E3;       /* светлее - текст и иконки не сливаются с фоном */
+    --accent-hover: #93C2EC;
+    --on-accent: #0D1723;    /* тёмный текст на светло-синих кнопках */
+    --light: #182639;
+    --bg: #0D1623;
+    --text: #E8EEF6;
+    --muted: #A7B6C8;
+    --card: #14212F;
+    --border: #2C3E55;
+    --field: #0F1C2E;
+    --field-border: #3A4E68;
+    --btn-muted: #46586D;
+    --ok: #7FD99A;
+    --err: #FF9B8A;
+    --dot: rgba(126, 179, 227, .10);
+    --stripe: rgba(126, 179, 227, .09);
+    --logo-plaque: #274B73;
+    --hero-overlay: rgba(13, 22, 35, .82);
 }
 
 * { box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }  /* плавный переход по якорям (#advantages и др.) */
 
+/* Точечный узор на фоне: страницы перестают «упираться» в пустые белые поля */
 body {
     margin: 0;
     font-family: Verdana, Arial, sans-serif;
     color: var(--text);
-    background: var(--bg);
+    background: radial-gradient(var(--dot) 1.3px, transparent 1.3px) 0 0 / 24px 24px, var(--bg);
     font-size: 16px;      /* базовый размер по чек-листу эргономики */
     line-height: 1.5;     /* межстрочный интервал 1,4-1,5 */
 }
 
+/* Плавная смена темы */
+body, header, footer, .car-card, .adv, .filters, .form-box, .perks {
+    transition: background-color .25s ease, color .25s ease, border-color .25s ease;
+}
+
 /* Видимая рамка фокуса - навигация с клавиатуры */
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
 }
@@ -37,14 +87,16 @@ section[id] { scroll-margin-top: 16px; }
 
 /* --- Шапка --- */
 header {
-    background: var(--primary);
-    color: #fff;
+    position: relative;   /* точка отсчёта для выпадающей панели меню */
+    background: var(--header-bg);
+    color: var(--header-ink);
     padding: 12px 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px;
+    z-index: 70;
 }
 .logo {
     display: flex;
@@ -53,35 +105,79 @@ header {
     font-size: clamp(18px, 2.5vw, 22px);
     font-weight: bold;
     text-decoration: none;
-    color: #fff;
+    color: var(--header-ink);
 }
 .logo svg { width: 36px; height: 36px; }
+/* Плашка логотипа перекрашивается под тему (inline SVG) */
+.logo svg rect { fill: var(--logo-plaque); }
+
+/* Правая группа шапки: тема + бургер (на телефоне уходит к правому краю) */
+.header-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Кнопка переключения темы */
+#theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, .4);
+    border-radius: 6px;
+    color: var(--header-ink);
+    cursor: pointer;
+    padding: 0;
+}
+#theme-toggle:hover { background: rgba(255, 255, 255, .12); }
+#theme-toggle .icon-sun { display: none; }
+[data-theme="dark"] #theme-toggle .icon-sun { display: block; }
+[data-theme="dark"] #theme-toggle .icon-moon { display: none; }
 
 /* Главное меню (обычные ссылки между страницами) */
 nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 nav a {
-    color: #fff;
+    color: var(--header-ink);
     text-decoration: none;
     padding: 8px 12px;
     border-radius: 4px;
     font-size: 15px;
     display: inline-block;
 }
-nav a:hover { background: var(--accent); }
-nav a.active { background: var(--accent); }
+nav a:hover { background: var(--accent); color: var(--on-accent); }
+nav a.active { background: var(--accent); color: var(--on-accent); }
 /* Шестой пункт меню - быстрый путь к заявке (сценарии Дня 2) */
 nav a.menu-cta { border: 2px solid var(--accent); font-weight: bold; }
-nav a.menu-cta:hover, nav a.menu-cta.active { background: var(--accent); }
+nav a.menu-cta:hover, nav a.menu-cta.active { background: var(--accent); color: var(--on-accent); }
 
 /* Кнопка мобильного меню */
-#burger { display: none; background: none; border: none; color: #fff; font-size: 26px; cursor: pointer; padding: 8px 10px; }
+#burger {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--header-ink);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 6px 10px;
+}
 
 /* --- Контейнер и секции --- */
 .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
 section { padding: 36px 0; }
-h1, h2, h3 { color: var(--primary); line-height: 1.3; }
+h1, h2, h3 { color: var(--heading); line-height: 1.3; }
 h1 { font-size: clamp(24px, 4vw, 34px); }
-h2 { font-size: clamp(20px, 3vw, 26px); }
+h2 { font-size: clamp(20px, 3vw, 26px); position: relative; padding-bottom: 8px; }
+/* Акцентная черта под заголовком раздела */
+h2::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 56px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+}
 p { margin: 10px 0; }
 
 /* --- Баннер главной страницы --- */
@@ -90,26 +186,27 @@ p { margin: 10px 0; }
     color: #fff;
     padding: clamp(40px, 8vw, 90px) 20px;
     text-align: center;
-    background: linear-gradient(rgba(22,50,79,.78), rgba(22,50,79,.78)), url("../img/hero.jpg") center/cover no-repeat;
+    background: linear-gradient(var(--hero-overlay), var(--hero-overlay)), url("../img/hero.jpg") center/cover no-repeat;
 }
-.hero h1 { color: #fff; margin: 0 0 12px; }
+.hero h1 { color: #fff; margin: 0 0 12px; padding: 0; }
+.hero h1::after { content: none; }
 .hero p { max-width: 640px; margin: 0 auto 24px; }
 .hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
 /* Строка якорных ссылок на разделы главной (#advantages, #cars, #services, #contacts) */
 .anchor-nav {
-    background: var(--primary);
+    background: var(--header-bg);
     padding: 10px 20px;
     text-align: center;
 }
-.anchor-nav a { color: #fff; text-decoration: none; margin: 0 12px; font-size: 14px; display: inline-block; padding: 4px 2px; }
-.anchor-nav a:hover { color: var(--light); text-decoration: underline; }
+.anchor-nav a { color: var(--header-ink); text-decoration: none; margin: 0 12px; font-size: 14px; display: inline-block; padding: 4px 2px; }
+.anchor-nav a:hover { color: var(--accent); text-decoration: underline; }
 
 /* --- Кнопки --- */
 .btn {
     display: inline-block;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     padding: 12px 22px;
     border: none;
     border-radius: 6px;
@@ -118,7 +215,7 @@ p { margin: 10px 0; }
     cursor: pointer;
     font-family: inherit;
 }
-.btn:hover { background: var(--primary); }
+.btn:hover { background: var(--accent-hover); }
 .btn-outline {
     display: inline-block;
     padding: 11px 22px;
@@ -128,13 +225,13 @@ p { margin: 10px 0; }
     text-decoration: none;
     font-size: 15px;
 }
-.btn-outline:hover { background: var(--accent); color: #fff; }
+.btn-outline:hover { background: var(--accent); color: var(--on-accent); }
 /* Белая прозрачная кнопка для тёмного баннера */
 .btn-ghost { display: inline-block; padding: 11px 22px; border: 2px solid #fff; border-radius: 6px; color: #fff; text-decoration: none; font-size: 15px; }
 .btn-ghost:hover { background: #fff; color: var(--primary); }
 /* Серая кнопка «Сбросить» */
-.btn-muted { background: #8A97A5; }
-.btn-muted:hover { background: var(--muted); }
+.btn-muted { background: var(--btn-muted); color: #fff; }
+.btn-muted:hover { filter: brightness(.92); }
 
 /* --- Сетка карточек авто --- */
 .cars-grid {
@@ -143,16 +240,18 @@ p { margin: 10px 0; }
     gap: 20px;
 }
 .car-card {
-    border: 1px solid #D8DEE6;
+    border: 1px solid var(--border);
     border-radius: 8px;
     overflow: hidden;
-    background: #fff;
+    background: var(--card);
+    box-shadow: 0 2px 10px rgba(9, 20, 33, .08);
     display: flex;
     flex-direction: column;
 }
 .car-card img { width: 100%; height: 170px; object-fit: cover; display: block; }
 .car-card .info { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.car-card h3 { margin: 0; font-size: 17px; }
+.car-card h3 { margin: 0; font-size: 17px; padding: 0; }
+.car-card h3::after { content: none; }
 .car-card .specs { color: var(--muted); font-size: 13px; }
 .car-card .price { color: var(--accent); font-weight: bold; font-size: 18px; }
 .car-card .btn { text-align: center; margin-top: auto; }
@@ -172,6 +271,8 @@ p { margin: 10px 0; }
     padding: 18px;
     text-align: center;
 }
+.adv h3 { padding: 0; }
+.adv h3::after { content: none; }
 .adv .num { font-size: 26px; }
 
 /* --- Фильтры каталога (панель над списком, решение из «Затруднений» Дня 2) --- */
@@ -188,12 +289,13 @@ p { margin: 10px 0; }
 .filters label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .filters select, .filters input {
     padding: 9px 10px;
-    border: 1px solid #C4CCD6;
+    border: 1px solid var(--field-border);
     border-radius: 4px;
     font-size: 15px;
     width: 160px;
     max-width: 100%;
-    background: #fff;
+    background: var(--field);
+    color: var(--text);
     font-family: inherit;
 }
 .filters .btn { margin-bottom: 1px; }
@@ -208,7 +310,7 @@ p { margin: 10px 0; }
 .spec-table th, .spec-table td {
     text-align: left;
     padding: 8px 10px;
-    border-bottom: 1px solid #D8DEE6;
+    border-bottom: 1px solid var(--border);
     font-size: 15px;
     vertical-align: top;
 }
@@ -222,15 +324,45 @@ p { margin: 10px 0; }
 .form-box input, .form-box select, .form-box textarea {
     width: 100%;
     padding: 11px 12px;
-    border: 1px solid #C4CCD6;
+    border: 1px solid var(--field-border);
     border-radius: 4px;
     font-size: 15px;
     font-family: inherit;
-    background: #fff;
+    background: var(--field);
+    color: var(--text);
 }
-.form-box .error { color: #C0392B; font-size: 14px; min-height: 18px; margin-top: 10px; }
-.success-msg { color: #1E7B34; font-weight: bold; margin-top: 10px; font-size: 15px; }
+.form-box .error { color: var(--err); font-size: 14px; min-height: 18px; margin-top: 10px; }
+.success-msg { color: var(--ok); font-weight: bold; margin-top: 10px; font-size: 15px; }
 .req-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+/* Заявка рядом с полезной панелью: правая половина страницы больше не пустует */
+.request-wrap { display: flex; gap: 26px; flex-wrap: wrap; align-items: stretch; }
+.request-wrap .form-box { flex: 1 1 420px; max-width: 640px; }
+.perks {
+    flex: 1 1 280px;
+    border-radius: 8px;
+    padding: 22px;
+    /* диагональные полосы - простой узор вместо пустого места */
+    background: repeating-linear-gradient(-45deg, var(--light) 0 14px, var(--stripe) 14px 28px);
+    border: 1px solid var(--border);
+}
+.perks h3 { margin-top: 0; padding: 0; }
+.perks h3::after { content: none; }
+.perks ul { margin: 10px 0 0; padding-left: 20px; }
+.perks li { margin: 10px 0; font-size: 15px; }
+.perk-phone {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.perk-phone strong { color: var(--accent); font-size: 18px; }
+.perk-phone span { color: var(--muted); font-size: 13px; }
 
 /* --- Таблицы услуг (страница услуг) --- */
 .table-wrap { overflow-x: auto; }
@@ -242,19 +374,20 @@ p { margin: 10px 0; }
     padding: 10px 12px;
     font-size: 15px;
 }
-.services-table td { padding: 10px 12px; border-bottom: 1px solid #D8DEE6; font-size: 15px; }
+.services-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 15px; }
 .services-table tr:nth-child(even) { background: var(--light); }
 
 /* --- Контакты --- */
 .contacts-wrap { display: flex; gap: 30px; flex-wrap: wrap; }
 .contacts-wrap > div { flex: 1 1 320px; }
+.contacts-wrap .form-box { flex: 1 1 380px; max-width: 640px; }
 /* Схема проезда - собственный SVG, внешние карты не подключаются (по ТЗ сайт автономен) */
 .map-svg { width: 100%; height: auto; border-radius: 8px; display: block; }
 .map-note { font-size: 13px; color: var(--muted); margin-top: 8px; }
 
 /* --- Подвал: дублирует меню и контакты (чек-лист эргономики Дня 2) --- */
 footer {
-    background: var(--primary);
+    background: var(--header-bg);
     color: #C9D4E0;
     padding: 24px 20px;
     text-align: center;
@@ -267,12 +400,78 @@ footer a { color: #fff; }
 .footer-menu a:hover { text-decoration: underline; }
 .footer-note { margin-top: 10px; color: #9FB0C3; }
 
+/* --- Снег (js/snow.js): холст поверх страницы и кнопка включения --- */
+#snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9998;
+}
+#snow-toggle {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 9999;
+    box-shadow: 0 4px 14px rgba(9, 20, 33, .3);
+}
+#snow-toggle:hover { filter: brightness(1.08); }
+#snow-toggle.off { opacity: .55; }
+
 /* --- Адаптивность: 1280×1024, 1024×768, смартфон от 375 px --- */
 @media (max-width: 900px) {
-    nav ul { display: none; width: 100%; flex-direction: column; align-items: stretch; }
-    nav ul.open { display: flex; }
-    nav a { padding: 12px; font-size: 16px; }
-    #burger { display: block; }
+    /* Пункты меню уезжают в выпадающую панель под шапкой */
+    nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--header-bg);
+        border-top: 1px solid rgba(255, 255, 255, .14);
+        box-shadow: 0 14px 26px rgba(9, 20, 33, .4);
+        z-index: 60;
+    }
+    nav.open { display: block; animation: menu-down .18s ease; }
+    nav ul {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        width: 100%;
+        align-items: stretch;   /* пункты во всю ширину панели, текст слева */
+        padding: 6px 0 10px;
+        max-height: 72vh;      /* длинный список прокручивается внутри панели */
+        overflow-y: auto;
+    }
+    nav a {
+        display: block;
+        padding: 13px 20px;
+        font-size: 16px;
+        border-radius: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, .08);
+    }
+    nav a.menu-cta {
+        margin: 10px 16px 2px;
+        border-radius: 6px;
+        text-align: center;
+        border: 2px solid var(--accent);
+        border-bottom: 2px solid var(--accent);
+    }
+    #burger { display: block; }   /* бургер прижат к правому краю вместе с темой */
+}
+@keyframes menu-down {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
 }
 @media (max-width: 640px) {
     .filters select, .filters input { width: 100%; }
@@ -280,4 +479,5 @@ footer a { color: #fff; }
     .filters .btn { width: 100%; text-align: center; }
     .form-box { padding: 16px; }
     section { padding: 28px 0; }
+    #snow-toggle { bottom: 14px; right: 14px; }
 }
