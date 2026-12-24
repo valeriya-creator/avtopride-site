@@ -390,28 +390,44 @@ function initFavDelegation() {
     });
 }
 
-// ---------- Пункт меню «Войти / Кабинет» на всех страницах ----------
+// ---------- Пункты меню «Отзывы» и «Войти / Кабинет» на всех страницах ----------
 function initAuthNav() {
     const menu = document.getElementById("menu");
-    if (!menu || document.getElementById("auth-menu-link")) return;
-    const user = currentUser();
-    const li = document.createElement("li");
-    const a = document.createElement("a");
-    a.id = "auth-menu-link";
-    if (user) {
-        a.href = "cabinet.html";
-        a.textContent = "Кабинет";
-        if (window.location.pathname.indexOf("cabinet") !== -1) a.classList.add("active");
-    } else {
-        a.href = "register.html";
-        a.textContent = "Войти";
-        if (window.location.pathname.indexOf("register") !== -1) a.classList.add("active");
+    if (!menu) return;
+    // Кнопка «Тест-драйв» остаётся крайней справа, новые пункты ставим перед ней
+    const ctaEl = menu.querySelector(".menu-cta");
+    const insertBefore = ctaEl ? ctaEl.closest("li") : null;
+
+    // 1. Ссылка на страницу отзывов
+    if (!document.getElementById("reviews-menu-link")) {
+        const liR = document.createElement("li");
+        const aR = document.createElement("a");
+        aR.id = "reviews-menu-link";
+        aR.href = "reviews.html";
+        aR.textContent = "Отзывы";
+        if (window.location.pathname.indexOf("reviews") !== -1) aR.classList.add("active");
+        liR.appendChild(aR);
+        menu.insertBefore(liR, insertBefore);
     }
-    li.appendChild(a);
-    // Ставим перед последней кнопкой «Тест-драйв», чтобы она осталась крайней
-    const items = menu.querySelectorAll("li");
-    if (items.length > 0) menu.insertBefore(li, items[items.length - 1]);
-    else menu.appendChild(li);
+
+    // 2. Пункт «Войти» для гостя и «Кабинет» для вошедшего пользователя
+    if (!document.getElementById("auth-menu-link")) {
+        const user = currentUser();
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.id = "auth-menu-link";
+        if (user) {
+            a.href = "cabinet.html";
+            a.textContent = "Кабинет";
+            if (window.location.pathname.indexOf("cabinet") !== -1) a.classList.add("active");
+        } else {
+            a.href = "register.html";
+            a.textContent = "Войти";
+            if (window.location.pathname.indexOf("register") !== -1) a.classList.add("active");
+        }
+        li.appendChild(a);
+        menu.insertBefore(li, insertBefore);
+    }
 }
 
 // ---------- Страница «Регистрация и вход» (register.html) ----------
@@ -754,6 +770,250 @@ function initContactForm() {
     });
 }
 
+// ============================================================
+// ОТЗЫВЫ КЛИЕНТОВ (reviews.html)
+// Три стартовых отзыва заданы в коде ниже, отзывы посетителей
+// и оценки полезности хранятся в localStorage браузера.
+// ============================================================
+const REVIEWS_KEY = "av-reviews";        // отзывы посетителей
+const REV_VOTES_KEY = "av-rev-votes";    // мои отметки «полезно / не полезно»
+const REV_REPORTS_KEY = "av-rev-reports"; // отправленные жалобы
+
+const REVIEWS_SEED = [
+    {
+        id: "seed-1",
+        name: "Дмитрий",
+        rating: 5,
+        date: "14.12.2026",
+        votes: [3, 0],
+        text: "Брал Гранту с кондиционером перед Новым годом. Оформили за час, менеджер Артём показал обе машины, которые были в наличии, никуда не торопил. Единственное - одобрение по кредиту шло на день дольше, чем обещали по телефону. Но цена в договоре совпала с сайтом, за это уважение."
+    },
+    {
+        id: "seed-2",
+        name: "Ольга",
+        rating: 4,
+        date: "02.12.2026",
+        votes: [5, 1],
+        text: "Меняла по трейд-ину свой Solaris на Creta. Свою машину оценили выше, чем в двух салонах до этого, доплату посчитали сразу. Придраться есть к чему: в договоре оказалась прописана карта помощи на дорогах, которую я не заказывала, заметила перед подписью - убрали без споров. Машина новая, ездить приятно, а за договор минус звезда."
+    },
+    {
+        id: "seed-3",
+        name: "Сергей",
+        rating: 5,
+        date: "21.11.2026",
+        votes: [2, 0],
+        text: "Обслуживаюсь тут второй раз, до этого делали плановое ТО на Camry. Сейчас приезжал на диагностику перед морозами: посмотрели тормоза и аккумулятор, поменяли щётки, отдали в тот же день. Через неделю сами позвонили и спросили, как машина. Мелочь, а приятно. Совет - записывайтесь заранее, к обеду очередь."
+    }
+];
+
+function getSavedReviews() {
+    try { return JSON.parse(localStorage.getItem(REVIEWS_KEY) || "[]"); }
+    catch (e) { return []; }
+}
+
+function getVoteMap() {
+    try { return JSON.parse(localStorage.getItem(REV_VOTES_KEY) || "{}"); }
+    catch (e) { return {}; }
+}
+
+function getReportMap() {
+    try { return JSON.parse(localStorage.getItem(REV_REPORTS_KEY) || "{}"); }
+    catch (e) { return {}; }
+}
+
+// Строка звёзд: 4 -> «★★★★☆»
+function starsLine(rating) {
+    return "★".repeat(rating) + "☆".repeat(5 - rating);
+}
+
+// Слово «отзыв» в нужной форме: 1 отзыв, 3 отзыва, 5 отзывов
+function reviewWord(n) {
+    const t = n % 10, h = n % 100;
+    if (t === 1 && h !== 11) return "отзыв";
+    if (t >= 2 && t <= 4 && (h < 12 || h > 14)) return "отзыва";
+    return "отзывов";
+}
+
+// Форма родительного падежа для фразы «на основе …»: 1 отзыва, 3 отзывов
+function reviewWordGen(n) {
+    const t = n % 10, h = n % 100;
+    if (t === 1 && h !== 11) return "отзыва";
+    return "отзывов";
+}
+
+// «14.12.2026» -> Date
+function parseRevDate(d) {
+    const p = d.split(".");
+    return new Date(p[2] + "-" + p[1] + "-" + p[0]);
+}
+
+// Счётчики полезности: стартовые плюс мой голос
+function revCounts(id, votes) {
+    const seed = REVIEWS_SEED.find(function (r) { return r.id === id; });
+    const base = seed ? seed.votes : [0, 0];
+    return [base[0] + (votes[id] === 1 ? 1 : 0), base[1] + (votes[id] === -1 ? 1 : 0)];
+}
+
+let revRating = 0; // выбранная оценка в форме
+
+function renderStarsPicker() {
+    const box = document.getElementById("star-picker");
+    if (!box) return;
+    box.innerHTML = "";
+    for (let i = 1; i <= 5; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "star-btn" + (i <= revRating ? " on" : "");
+        b.textContent = "★";
+        b.setAttribute("aria-label", i + " " + (i === 1 ? "звезда" : (i < 5 ? "звезды" : "звёзд")));
+        b.addEventListener("click", function () {
+            revRating = i;
+            renderStarsPicker();
+        });
+        box.appendChild(b);
+    }
+}
+
+function renderReviews() {
+    const list = document.getElementById("rev-list");
+    if (!list) return;
+    const saved = getSavedReviews();
+    const votes = getVoteMap();
+    const reports = getReportMap();
+    const all = REVIEWS_SEED.concat(saved);
+
+    // Сводка сверху: средняя оценка и количество
+    const avg = all.reduce(function (s, r) { return s + r.rating; }, 0) / all.length;
+    document.getElementById("rev-summary").innerHTML =
+        '<div class="rev-avg">' + avg.toFixed(1).replace(".", ",") + "</div>" +
+        "<div><div class=\"rev-summary-stars\">" + starsLine(Math.round(avg)) + "</div>" +
+        '<div class="rev-count">На основе ' + all.length + " " + reviewWordGen(all.length) +
+        ' · средняя оценка салона</div></div>';
+
+    // Сортировка
+    const mode = document.getElementById("rev-sort").value || "new";
+    const items = all.slice();
+    if (mode === "new") {
+        items.sort(function (a, b) {
+            return parseRevDate(b.date) - parseRevDate(a.date) || (b.ts || 0) - (a.ts || 0);
+        });
+    } else if (mode === "old") {
+        items.sort(function (a, b) {
+            return parseRevDate(a.date) - parseRevDate(b.date) || (a.ts || 0) - (b.ts || 0);
+        });
+    } else {
+        items.sort(function (a, b) {
+            const ca = revCounts(a.id, votes), cb = revCounts(b.id, votes);
+            return (cb[0] - cb[1]) - (ca[0] - ca[1]);
+        });
+    }
+
+    // Карточки отзывов
+    list.innerHTML = "";
+    for (const r of items) {
+        const c = revCounts(r.id, votes);
+        const card = document.createElement("div");
+        card.className = "rev-card";
+        card.innerHTML =
+            '<div class="rev-head">' +
+            '<div class="rev-avatar">' + r.name.charAt(0).toUpperCase() + "</div>" +
+            '<div><div class="rev-name">' + r.name + "</div>" +
+            '<div class="rev-date">' + r.date + "</div></div>" +
+            '<div class="rev-stars" aria-label="Оценка ' + r.rating + ' из 5">' + starsLine(r.rating) + "</div>" +
+            "</div>" +
+            '<p class="rev-text">' + r.text + "</p>" +
+            '<div class="rev-actions">' +
+            '<button type="button" class="rev-btn vote-up' + (votes[r.id] === 1 ? " active" : "") +
+            '" aria-label="Отметить отзыв полезным">👍 Полезно · ' + c[0] + "</button>" +
+            '<button type="button" class="rev-btn vote-down' + (votes[r.id] === -1 ? " active" : "") +
+            '" aria-label="Отметить отзыв бесполезным">👎 · ' + c[1] + "</button>" +
+            '<button type="button" class="rev-btn report' + (reports[r.id] ? " done" : "") + '">' +
+            (reports[r.id] ? "Жалоба отправлена" : "Пожаловаться") + "</button>" +
+            "</div>";
+
+        // Лайки: повторный клик снимает отметку, можно переключиться на дизлайк
+        card.querySelector(".vote-up").addEventListener("click", function () {
+            const v = getVoteMap();
+            if (v[r.id] === 1) { delete v[r.id]; showToast("Отметка снята"); }
+            else { v[r.id] = 1; showToast("Спасибо за оценку!"); }
+            localStorage.setItem(REV_VOTES_KEY, JSON.stringify(v));
+            renderReviews();
+        });
+        card.querySelector(".vote-down").addEventListener("click", function () {
+            const v = getVoteMap();
+            if (v[r.id] === -1) { delete v[r.id]; showToast("Отметка снята"); }
+            else { v[r.id] = -1; }
+            localStorage.setItem(REV_VOTES_KEY, JSON.stringify(v));
+            renderReviews();
+        });
+        // Жалоба: отправляется один раз, кнопка перестаёт быть активной
+        card.querySelector(".report").addEventListener("click", function () {
+            const rep = getReportMap();
+            if (rep[r.id]) return;
+            rep[r.id] = true;
+            localStorage.setItem(REV_REPORTS_KEY, JSON.stringify(rep));
+            showToast("Жалоба отправлена на модерацию");
+            renderReviews();
+        });
+
+        list.appendChild(card);
+    }
+}
+
+function initReviewsPage() {
+    const send = document.getElementById("rev-send");
+    if (!send) return; // блок есть только на reviews.html
+
+    // Вошедшему подставляем имя из профиля
+    const user = currentUser();
+    if (user) {
+        document.getElementById("rev-name").value = user.name;
+    }
+
+    renderStarsPicker();
+
+    document.getElementById("rev-sort").addEventListener("change", renderReviews);
+
+    send.addEventListener("click", function () {
+        const name = document.getElementById("rev-name").value.trim();
+        const text = document.getElementById("rev-text").value.trim();
+        const msg = document.getElementById("rev-msg");
+        if (name.length < 2) {
+            msg.textContent = "Представьтесь, пожалуйста - имя должно быть не короче 2 символов.";
+            return;
+        }
+        if (!revRating) {
+            msg.textContent = "Поставьте оценку салону - от 1 до 5 звёзд.";
+            return;
+        }
+        if (text.length < 10) {
+            msg.textContent = "Расскажите подробнее - отзыв должен быть не короче 10 символов.";
+            return;
+        }
+        const list = getSavedReviews();
+        list.push({
+            id: "u-" + Date.now(),
+            name: name,
+            rating: revRating,
+            date: new Date().toLocaleDateString("ru-RU"),
+            ts: Date.now(),
+            text: text
+        });
+        localStorage.setItem(REVIEWS_KEY, JSON.stringify(list));
+        msg.textContent = "";
+        revRating = 0;
+        renderStarsPicker();
+        document.getElementById("rev-text").value = "";
+        document.getElementById("rev-sort").value = "new";
+        showToast("Спасибо! Отзыв опубликован");
+        renderReviews();
+        // Показываем свежий отзыв вверху списка
+        document.getElementById("rev-list").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    renderReviews();
+}
+
 // ---------- Запуск всего при загрузке страницы ----------
 document.addEventListener("DOMContentLoaded", function () {
     initMenu();
@@ -770,4 +1030,5 @@ document.addEventListener("DOMContentLoaded", function () {
     renderCabinet();
     renderCabinetFavs();
     initCountdown();
+    initReviewsPage();
 });
