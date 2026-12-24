@@ -862,3 +862,132 @@ html.ny .ny-footer-logo { border-color: #F4C430; }
 @media (max-width: 640px) {
     #av-toast { left: 14px; right: 14px; max-width: none; }
 }
+
+/* ============================================================
+   GIF-БАННЕР НА ГЛАВНОЙ (День 9): классический анимированный
+   баннер на светлой табличке, как витрина в шоуруме.
+   ============================================================ */
+.gif-banner {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    max-width: 860px;
+    margin: 0 auto;
+}
+.gif-banner img {
+    display: block;
+    width: 100%;
+    max-width: 800px;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 8px;
+}
+
+/* ============================================================
+   ОТЗЫВЫ КЛИЕНТОВ (reviews.html): сводка с оценкой, форма
+   со звёздами, карточки отзывов с лайками и жалобами.
+   ============================================================ */
+.rev-summary {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    background: var(--light);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0 22px;
+}
+.rev-avg { font-size: 44px; font-weight: bold; color: var(--heading); line-height: 1; }
+.rev-summary-stars { color: #F4C430; font-size: 22px; letter-spacing: 3px; line-height: 1.2; }
+.rev-count { color: var(--muted); font-size: 14px; }
+.rev-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 26px;
+}
+.rev-sort { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.rev-sort select {
+    padding: 8px 10px;
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+}
+/* Выбор оценки в форме: пять звёзд */
+.star-picker { display: flex; gap: 6px; margin: 4px 0 12px; }
+.star-btn {
+    background: none;
+    border: none;
+    font-size: 30px;
+    line-height: 1;
+    cursor: pointer;
+    color: #F4C430;
+    padding: 0 2px;
+    filter: grayscale(1) opacity(.4);
+    transition: filter .15s ease, transform .15s ease;
+}
+.star-btn.on { filter: none; }
+.star-btn:hover { transform: scale(1.15); }
+/* Поле текста отзыва в форме */
+.form-box textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    resize: vertical;
+}
+/* Карточка отзыва */
+.rev-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+}
+.rev-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rev-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 20px;
+}
+.rev-name { font-weight: bold; color: var(--heading); }
+.rev-date { color: var(--muted); font-size: 13px; }
+.rev-stars { margin-left: auto; color: #F4C430; font-size: 17px; letter-spacing: 3px; }
+.rev-text { margin: 10px 0 0; }
+.rev-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.rev-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text);
+    cursor: pointer;
+}
+.rev-btn:hover { border-color: var(--accent); color: var(--accent); }
+.rev-btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.rev-btn.report { border: none; padding: 6px 4px; color: var(--muted); text-decoration: underline; }
+.rev-btn.report:hover { color: var(--err); }
+.rev-btn.report.done { color: var(--muted); cursor: default; text-decoration: none; }
+.rev-btn.report.done:hover { color: var(--muted); }
+@media (max-width: 640px) {
+    .rev-stars { margin-left: 0; width: 100%; }
+}
