@@ -611,3 +611,254 @@ html.ny .footer-note { color: #DCBDC0; }
 
 /* Кнопка-снежинка подкрашивается под режим */
 html.ny #snow-toggle { border-color: var(--accent); color: var(--accent); }
+
+/* ============================================================
+   НОВОГОДНИЙ БАННЕР (День 9) - анимация сделана кодом (CSS),
+   современный аналог GIF-анимации: падающие снежинки,
+   пульсирующая кнопка и живой обратный отсчёт до Нового года.
+   ============================================================ */
+.promo-banner {
+    position: relative;
+    overflow: hidden;
+    /* Стиль баннера = стиль сайта: фирменный тёмно-синий с золотым акцентом */
+    background:
+        radial-gradient(120% 180% at 85% 0%, rgba(244, 196, 48, .25), transparent 45%),
+        radial-gradient(140% 200% at 15% 100%, rgba(255, 255, 255, .10), transparent 40%),
+        linear-gradient(120deg, #16324F 0%, #1F5C99 100%);
+    color: #fff;
+    padding: 34px 0 38px;
+}
+[data-theme="dark"] .promo-banner {
+    background:
+        radial-gradient(120% 180% at 85% 0%, rgba(126, 179, 227, .16), transparent 45%),
+        radial-gradient(140% 200% at 15% 100%, rgba(255, 255, 255, .06), transparent 40%),
+        linear-gradient(120deg, #0F1C2E 0%, #16324F 100%);
+}
+.pb-inner { display: flex; gap: 26px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pb-badge {
+    display: inline-block;
+    background: #F4C430;
+    color: #16324F;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 20px;
+    animation: pb-glow 2.2s ease-in-out infinite;
+}
+.pb-title { color: #fff; font-size: clamp(19px, 3vw, 27px); margin: 12px 0 6px; padding: 0; }
+.pb-title::after { content: none; }
+.pb-sub { color: #DCE7F3; font-size: 15px; margin: 0 0 10px; }
+.pb-timer {
+    font-variant-numeric: tabular-nums;
+    font-weight: bold;
+    color: #F4C430;
+    font-size: 15px;
+    margin: 0;
+}
+.pb-actions { display: flex; flex-direction: column; gap: 10px; }
+.pb-btn { animation: pb-pulse 2.2s ease-in-out infinite; }
+@keyframes pb-pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(244, 196, 48, 0); }
+    50% { transform: scale(1.04); box-shadow: 0 6px 22px rgba(244, 196, 48, .45); }
+}
+@keyframes pb-glow {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.15); }
+}
+/* Падающие снежинки: каждый «хлопьев» со своей дорожкой, скоростью и задержкой */
+.pb-snow { position: absolute; inset: 0; pointer-events: none; }
+.pb-snow i {
+    position: absolute;
+    top: -36px;
+    left: 0;
+    font-style: normal;
+    opacity: .75;
+    color: #fff;
+    animation: pb-fall linear infinite;
+    animation-duration: 9s;
+}
+.pb-snow i:nth-child(1) { left: 5%;  font-size: 16px; animation-delay: 0s;   animation-duration: 9.5s; }
+.pb-snow i:nth-child(2) { left: 17%; font-size: 12px; animation-delay: 2.4s; animation-duration: 8.2s; }
+.pb-snow i:nth-child(3) { left: 29%; font-size: 18px; animation-delay: 4.1s; animation-duration: 10.4s; }
+.pb-snow i:nth-child(4) { left: 41%; font-size: 13px; animation-delay: 1.2s; animation-duration: 7.6s; }
+.pb-snow i:nth-child(5) { left: 54%; font-size: 16px; animation-delay: 5.3s; animation-duration: 9.1s; }
+.pb-snow i:nth-child(6) { left: 66%; font-size: 12px; animation-delay: 3.2s; animation-duration: 8.6s; }
+.pb-snow i:nth-child(7) { left: 78%; font-size: 18px; animation-delay: 6.1s; animation-duration: 10.8s; }
+.pb-snow i:nth-child(8) { left: 90%; font-size: 14px; animation-delay: 1.8s; animation-duration: 7.9s; }
+@keyframes pb-fall {
+    0%   { transform: translateY(-36px) rotate(0deg); opacity: 0; }
+    8%   { opacity: .75; }
+    92%  { opacity: .75; }
+    100% { transform: translateY(340px) rotate(330deg); opacity: 0; }
+}
+/* В новогоднем режиме баннер перекрашивается в красно-золотой */
+html.ny .promo-banner {
+    background:
+        radial-gradient(120% 180% at 85% 0%, rgba(244, 196, 48, .30), transparent 45%),
+        radial-gradient(140% 200% at 15% 100%, rgba(255, 255, 255, .10), transparent 40%),
+        linear-gradient(120deg, #8E1B2E 0%, #B02A30 100%);
+}
+html.ny[data-theme="dark"] .promo-banner {
+    background:
+        radial-gradient(120% 180% at 85% 0%, rgba(244, 196, 48, .22), transparent 45%),
+        radial-gradient(140% 200% at 15% 100%, rgba(255, 255, 255, .06), transparent 40%),
+        linear-gradient(120deg, #521420 0%, #8E1B2E 100%);
+}
+html.ny .pb-sub { color: #F2DCD4; }
+/* Читаемость и батарея: если пользователь просит меньше движения - анимации выключаются */
+@media (prefers-reduced-motion: reduce) {
+    .pb-snow i, .pb-btn, .pb-badge { animation: none; }
+}
+@media (max-width: 640px) {
+    .pb-actions { width: 100%; }
+    .pb-actions a { width: 100%; text-align: center; }
+}
+
+/* ============================================================
+   НОВОГОДНЯЯ ЭМБЛЕМА И ЛОГОТИП: класс «ny» включает замену
+   эмблемы в шапке и значка вкладки (js/snow.js), а в подвале
+   появляется широкий логотип на светлой табличке.
+   ============================================================ */
+.logo img.logo-ny-img {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: block;
+    /* Светлый кант, чтобы тёмно-бордовая эмблема не сливалась с красной шапкой */
+    box-shadow: 0 0 0 2px rgba(255, 246, 240, .85);
+}
+.ny-footer-logo {
+    display: block;
+    width: min(360px, 86%);
+    margin: 0 auto 14px;
+    background: #FFF9F3;
+    border: 1px solid #E8C79A;
+    border-radius: 12px;
+    padding: 8px 14px;
+}
+html.ny .ny-footer-logo { border-color: #F4C430; }
+
+/* ============================================================
+   ЛИЧНЫЙ КАБИНЕТ: вкладки «Регистрация / Вход», профиль,
+   форма записи, список записей и избранное.
+   ============================================================ */
+.auth-tabs { display: flex; gap: 8px; margin: 18px 0 0; }
+.auth-tab {
+    padding: 11px 22px;
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--accent);
+    font-size: 15px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+.auth-tab:hover, .auth-tab.active { background: var(--accent); color: var(--on-accent); }
+#tab-reg, #tab-login { margin-top: 14px; }
+
+/* Профиль пользователя */
+.cab-head h1 { margin-bottom: 14px; }
+.cab-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+}
+.cab-profile { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 760px; }
+.cab-profile .btn { margin-left: auto; }
+.cab-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: bold;
+}
+.cab-name { font-weight: bold; font-size: 18px; color: var(--heading); }
+.cab-email { color: var(--muted); font-size: 14px; }
+.cab-since { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.cab-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+    align-items: start;
+}
+.cab-grid .form-box { max-width: none; }
+.booking-item {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 0;
+}
+.booking-item:last-child { border-bottom: none; }
+.booking-info strong { color: var(--heading); }
+.booking-info div { font-size: 14px; }
+.booking-meta { color: var(--muted); font-size: 12px; }
+.booking-cancel {
+    background: transparent;
+    border: 1px solid var(--err);
+    color: var(--err);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+}
+.booking-cancel:hover { background: var(--err); color: #fff; }
+.cab-empty { color: var(--muted); font-size: 14px; }
+.cab-fav-title { margin-top: 26px; }
+
+/* ---------- Избранное: сердечко на фото автомобиля ---------- */
+.car-card { position: relative; }
+.fav-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(13, 22, 35, .55);
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+}
+.fav-btn:hover { background: rgba(13, 22, 35, .78); }
+.fav-btn.active { color: #FF7A8C; }
+.btn-outline.active { background: var(--accent); color: var(--on-accent); }
+
+/* ---------- Всплывающее уведомление (тост) ---------- */
+#av-toast {
+    position: fixed;
+    bottom: 76px;
+    right: 18px;
+    max-width: 320px;
+    background: var(--header-bg);
+    color: var(--header-ink);
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    box-shadow: 0 6px 20px rgba(9, 20, 33, .35);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 10000;
+}
+#av-toast.show { opacity: 1; transform: none; }
+@media (max-width: 640px) {
+    #av-toast { left: 14px; right: 14px; max-width: none; }
+}
