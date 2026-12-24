@@ -1,7 +1,9 @@
 // ============================================================
 // main.js - вся интерактивность сайта «АвтоПрайд».
 // Функции: мобильное меню, карточки авто, фильтры каталога,
-// страница карточки авто, проверка форм и сохранение заявок.
+// страница карточки авто, проверка форм и сохранение заявок,
+// личный кабинет: регистрация, вход, избранное, мои записи.
+// Новогодний баннер: таймер до Нового года (День 9).
 // ============================================================
 
 // ---------- Мобильное меню (бургер) ----------
@@ -59,11 +61,14 @@ function formatPrice(price) {
 }
 
 // ---------- Шаблон одной карточки авто ----------
+// Сердечко справа на фото: добавляет автомобиль в избранное (для авторизованных)
 function buildCarCard(car) {
     const div = document.createElement("div");
     div.className = "car-card";
     div.innerHTML =
         '<img src="' + car.img + '" alt="' + car.brand + " " + car.model + '">' +
+        '<button type="button" class="fav-btn" data-fav-id="' + car.id + '"' +
+        ' aria-label="Добавить в избранное" title="В избранное">&#9825;</button>' +
         '<div class="info">' +
         "<h3>" + car.brand + " " + car.model + ", " + car.year + "</h3>" +
         '<div class="specs">' + car.body + " · " + car.gearbox + " · " + car.engine + "</div>" +
@@ -90,7 +95,7 @@ function initCatalog() {
     const grid = document.getElementById("catalog-grid");
     if (!grid) return;
 
-    // 1. Заполняем выпадающие списки из массива getBrands()
+    // 1. Заполняем выпадающие списки из массива CARS
     const brandSelect = document.getElementById("f-brand");
     for (const b of getBrands()) {
         const opt = document.createElement("option");
@@ -99,7 +104,7 @@ function initCatalog() {
         brandSelect.appendChild(opt);
     }
     const bodySelect = document.getElementById("f-body");
-    for (const b of ["Седан", "Кроссовер"]) {
+    for (const b of getBodies()) {
         const opt = document.createElement("option");
         opt.value = b;
         opt.textContent = b;
@@ -154,6 +159,7 @@ function applyFilters() {
     for (const car of result) {
         grid.appendChild(buildCarCard(car));
     }
+    updateFavButtons();
 }
 
 // Сброс фильтров
@@ -196,6 +202,7 @@ function initCarPage() {
         '<div class="photo">' +
         '<img src="' + car.img + '" alt="' + car.brand + " " + car.model + '">' +
         "<p>" + car.desc + "</p>" +
+        '<button type="button" class="btn-outline" data-fav-id="' + car.id + '">&#9825; В избранное</button>' +
         "</div>" +
         '<div class="specs-box">' +
         "<h1>" + car.brand + " " + car.model + ", " + car.year + "</h1>" +
@@ -223,12 +230,13 @@ function initCarPage() {
         select.appendChild(opt);
         select.value = opt.value;
     }
+    updateFavButtons();
 }
 
 // ---------- Проверка форм ----------
 // Возвращает текст ошибки или пустую строку, если всё в порядке
 function validateForm(data) {
-    if (data.name.length < 2) return "Введите имя (минимум 2 символа).";
+    if (data.name !== undefined && data.name.length < 2) return "Введите имя (минимум 2 символа).";
     // Простой шаблон телефона: цифры, скобки, пробелы, плюс, дефис
     const phoneRe = /^[\d\s()+\-]{10,18}$/;
     if (!phoneRe.test(data.phone)) return "Введите телефон в формате +7 (900) 123-45-67.";
@@ -241,14 +249,442 @@ function validateForm(data) {
     return "";
 }
 
-// Сохранение заявки в localStorage браузера
+// ---------- Личный кабинет: хранение пользователей ----------
+// Сайт статический (GitHub Pages), сервера нет, поэтому аккаунты и записи
+// хранятся в localStorage браузера. Пароль сохраняется только в виде хеша.
+const AUTH_USERS_KEY = "av-users";      // список аккаунтов
+const AUTH_SESSION_KEY = "av-session";  // e-mail текущего пользователя
+
+function getUsers() {
+    try { return JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || "[]"); }
+    catch (e) { return []; }
+}
+
+function saveUsers(list) {
+    localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(list));
+}
+
+// Хеш пароля: SHA-256 через crypto.subtle, при недоступности - простой хеш
+async function hashPassword(pass) {
+    try {
+        if (window.crypto && crypto.subtle) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("avtopride:" + pass));
+            return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+        }
+    } catch (e) { /* ниже простой запасной вариант */ }
+    let h = 5381;
+    for (let i = 0; i < pass.length; i++) { h = ((h << 5) + h + pass.charCodeAt(i)) | 0; }
+    return "weak$" + (h >>> 0).toString(16);
+}
+
+function currentUser() {
+    try {
+        const email = localStorage.getItem(AUTH_SESSION_KEY);
+        if (!email) return null;
+        return getUsers().find(function (u) { return u.email === email; }) || null;
+    } catch (e) { return null; }
+}
+
+function checkEmail(email) {
+    return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email);
+}
+
+// Регистрация нового аккаунта
+async function registerUser(name, email, pass) {
+    if (name.length < 2) return { error: "Введите имя (минимум 2 символа)." };
+    if (!checkEmail(email)) return { error: "Введите корректный e-mail, например ivan@mail.ru." };
+    if (pass.length < 6) return { error: "Пароль должен быть не короче 6 символов." };
+    const users = getUsers();
+    if (users.some(function (u) { return u.email === email; })) {
+        return { error: "Аккаунт с таким e-mail уже зарегистрирован. Попробуйте войти." };
+    }
+    const hash = await hashPassword(pass);
+    users.push({ name: name, email: email, hash: hash, since: new Date().toLocaleDateString("ru-RU") });
+    saveUsers(users);
+    localStorage.setItem(AUTH_SESSION_KEY, email);
+    return { ok: true };
+}
+
+// Вход в существующий аккаунт
+async function loginUser(email, pass) {
+    const user = getUsers().find(function (u) { return u.email === email; });
+    if (!user) return { error: "Аккаунт с таким e-mail не найден. Сначала зарегистрируйтесь." };
+    const hash = await hashPassword(pass);
+    if (user.hash !== hash) return { error: "Неверный пароль. Попробуйте ещё раз." };
+    localStorage.setItem(AUTH_SESSION_KEY, email);
+    return { ok: true };
+}
+
+function logoutUser() {
+    try { localStorage.removeItem(AUTH_SESSION_KEY); } catch (e) {}
+}
+
+// ---------- Всплывающее уведомление (тост) ----------
+function showToast(text) {
+    let t = document.getElementById("av-toast");
+    if (!t) {
+        t = document.createElement("div");
+        t.id = "av-toast";
+        document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+}
+
+// ---------- Избранное ----------
+function getFavs(email) {
+    try { return JSON.parse(localStorage.getItem("av-fav-" + email) || "[]"); }
+    catch (e) { return []; }
+}
+
+function setFavs(email, list) {
+    localStorage.setItem("av-fav-" + email, JSON.stringify(list));
+}
+
+function toggleFav(id) {
+    const user = currentUser();
+    if (!user) {
+        showToast("Войдите в аккаунт, чтобы сохранять автомобили в избранное");
+        return;
+    }
+    const favs = getFavs(user.email);
+    const i = favs.indexOf(id);
+    let added;
+    if (i === -1) { favs.push(id); added = true; }
+    else { favs.splice(i, 1); added = false; }
+    setFavs(user.email, favs);
+    updateFavButtons();
+    const car = CARS.find(function (c) { return c.id === id; });
+    showToast(added
+        ? "Добавлено в избранное: " + car.brand + " " + car.model
+        : "Убрано из избранного: " + car.brand + " " + car.model);
+    // Если мы в кабинете - перерисовываем избранное
+    if (document.getElementById("cab-favs")) renderCabinet();
+}
+
+// Обновляет все сердечки и кнопки избранного на странице
+function updateFavButtons() {
+    const user = currentUser();
+    const favs = user ? getFavs(user.email) : [];
+    document.querySelectorAll("[data-fav-id]").forEach(function (btn) {
+        const id = parseInt(btn.getAttribute("data-fav-id"));
+        const active = favs.indexOf(id) !== -1;
+        if (btn.classList.contains("fav-btn")) {
+            btn.innerHTML = active ? "&#9829;" : "&#9825;";
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-pressed", String(active));
+        } else {
+            btn.innerHTML = active ? "&#9829; В избранном" : "&#9825; В избранное";
+            btn.classList.toggle("active", active);
+        }
+    });
+}
+
+// Один обработчик на все кнопки избранного (страницы каталога, карточки, главной)
+function initFavDelegation() {
+    document.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-fav-id]");
+        if (btn) toggleFav(parseInt(btn.getAttribute("data-fav-id")));
+    });
+}
+
+// ---------- Пункт меню «Войти / Кабинет» на всех страницах ----------
+function initAuthNav() {
+    const menu = document.getElementById("menu");
+    if (!menu || document.getElementById("auth-menu-link")) return;
+    const user = currentUser();
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.id = "auth-menu-link";
+    if (user) {
+        a.href = "cabinet.html";
+        a.textContent = "Кабинет";
+        if (window.location.pathname.indexOf("cabinet") !== -1) a.classList.add("active");
+    } else {
+        a.href = "register.html";
+        a.textContent = "Войти";
+        if (window.location.pathname.indexOf("register") !== -1) a.classList.add("active");
+    }
+    li.appendChild(a);
+    // Ставим перед последней кнопкой «Тест-драйв», чтобы она осталась крайней
+    const items = menu.querySelectorAll("li");
+    if (items.length > 0) menu.insertBefore(li, items[items.length - 1]);
+    else menu.appendChild(li);
+}
+
+// ---------- Страница «Регистрация и вход» (register.html) ----------
+function initAuthForms() {
+    const regForm = document.getElementById("reg-form");
+    const loginForm = document.getElementById("login-form");
+    if (!regForm && !loginForm) return;
+
+    // Уже вошедшего пользователя отправляем в кабинет
+    if (currentUser()) { window.location.replace("cabinet.html"); return; }
+
+    // Переключение вкладок
+    document.querySelectorAll(".auth-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+            document.querySelectorAll(".auth-tab").forEach(function (t) { t.classList.remove("active"); });
+            tab.classList.add("active");
+            const isReg = tab.getAttribute("data-tab") === "reg";
+            document.getElementById("tab-reg").style.display = isReg ? "" : "none";
+            document.getElementById("tab-login").style.display = isReg ? "none" : "";
+        });
+    });
+
+    if (regForm) {
+        regForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const msg = document.getElementById("reg-msg");
+            const pass = document.getElementById("reg-pass").value;
+            const pass2 = document.getElementById("reg-pass2").value;
+            if (pass !== pass2) {
+                msg.textContent = "Пароли не совпадают. Проверьте оба поля.";
+                msg.className = "error";
+                return;
+            }
+            registerUser(
+                document.getElementById("reg-name").value.trim(),
+                document.getElementById("reg-email").value.trim().toLowerCase(),
+                pass
+            ).then(function (res) {
+                if (res.error) {
+                    msg.textContent = res.error;
+                    msg.className = "error";
+                    return;
+                }
+                window.location.href = "cabinet.html";
+            });
+        });
+    }
+
+    if (loginForm) {
+        loginForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            loginUser(
+                document.getElementById("login-email").value.trim().toLowerCase(),
+                document.getElementById("login-pass").value
+            ).then(function (res) {
+                const msg = document.getElementById("login-msg");
+                if (res.error) {
+                    msg.textContent = res.error;
+                    msg.className = "error";
+                    return;
+                }
+                window.location.href = "cabinet.html";
+            });
+        });
+    }
+}
+
+// ---------- Личный кабинет (cabinet.html) ----------
+// Записи пользователя хранятся по ключу «av-book-<email>»
+function getBookings(email) {
+    try { return JSON.parse(localStorage.getItem("av-book-" + email) || "[]"); }
+    catch (e) { return []; }
+}
+
+function setBookings(email, list) {
+    localStorage.setItem("av-book-" + email, JSON.stringify(list));
+}
+
+function renderCabinet() {
+    const root = document.getElementById("cabinet-root");
+    if (!root) return;
+    const user = currentUser();
+
+    // Не вошли: предлагаем войти или зарегистрироваться
+    if (!user) {
+        root.innerHTML =
+            '<div class="form-box" style="max-width:640px">' +
+            "<h2 style=\"margin-top:0\">Сначала войдите в аккаунт</h2>" +
+            "<p>Личный кабинет доступен зарегистрированным пользователям. Войдите или создайте аккаунт - это займёт меньше минуты.</p>" +
+            '<p><a class="btn" href="register.html">Войти или зарегистрироваться</a></p>' +
+            "</div>";
+        return;
+    }
+
+    root.innerHTML =
+        '<div class="cab-head">' +
+        "<h1>Личный кабинет</h1>" +
+        '<div class="cab-card cab-profile">' +
+        '<div class="cab-avatar">' + user.name.charAt(0).toUpperCase() + "</div>" +
+        '<div><div class="cab-name">' + user.name + "</div>" +
+        '<div class="cab-email">' + user.email + "</div>" +
+        '<div class="cab-since">С нами с ' + user.since + "</div></div>" +
+        '<button type="button" class="btn-muted btn" id="cab-logout" style="margin-left:auto">Выйти</button>' +
+        "</div></div>" +
+        '<div class="cab-grid">' +
+        '<div class="form-box">' +
+        "<h2>Записаться</h2>" +
+        '<label for="cab-type">Что нужно</label>' +
+        '<select id="cab-type"><option>Тест-драйв</option><option>Сервисное обслуживание</option><option>Консультация</option></select>' +
+        '<label for="cab-car">Автомобиль</label>' +
+        '<select id="cab-car"><option value="">Без конкретного автомобиля</option></select>' +
+        '<label for="cab-date">Желаемая дата</label>' +
+        '<input type="date" id="cab-date">' +
+        '<label for="cab-phone">Телефон</label>' +
+        '<input type="tel" id="cab-phone" placeholder="+7 (900) 123-45-67">' +
+        '<div id="cab-msg" class="error"></div>' +
+        '<button type="button" class="btn" id="cab-book" style="margin-top:14px">Отправить запись</button>' +
+        '<p class="req-note">Запись сохранится в вашем кабинете, и менеджер перезвонит для подтверждения.</p>' +
+        "</div>" +
+        '<div class="cab-card">' +
+        "<h2 style=\"margin-top:0\">Мои записи</h2>" +
+        '<div id="cab-bookings"></div>' +
+        "</div></div>" +
+        '<h2 class="cab-fav-title">Избранное</h2>' +
+        '<div class="cars-grid" id="cab-favs"></div>';
+
+    // Список автомобилей в форме записи
+    const carSelect = document.getElementById("cab-car");
+    for (const car of CARS) {
+        const opt = document.createElement("option");
+        opt.value = car.brand + " " + car.model;
+        opt.textContent = car.brand + " " + car.model + ", от " + formatPrice(car.price);
+        carSelect.appendChild(opt);
+    }
+
+    // Список записей
+    renderBookings();
+
+    // Кнопка выхода
+    document.getElementById("cab-logout").addEventListener("click", function () {
+        logoutUser();
+        window.location.href = "index.html";
+    });
+
+    // Отправка формы записи
+    document.getElementById("cab-book").addEventListener("click", function () {
+        const data = {
+            type: document.getElementById("cab-type").value,
+            car: document.getElementById("cab-car").value || "Не выбран",
+            date: document.getElementById("cab-date").value,
+            phone: document.getElementById("cab-phone").value.trim()
+        };
+        const error = validateForm(data);
+        const msg = document.getElementById("cab-msg");
+        if (error !== "") {
+            msg.textContent = error;
+            msg.className = "error";
+            return;
+        }
+        data.created = new Date().toLocaleString("ru-RU");
+        const list = getBookings(user.email);
+        list.push(data);
+        setBookings(user.email, list);
+        msg.textContent = "";
+        renderBookings();
+        showToast("Запись отправлена! Менеджер перезвонит для подтверждения.");
+        document.getElementById("cab-date").value = "";
+        document.getElementById("cab-phone").value = "";
+    });
+}
+
+function renderBookings() {
+    const box = document.getElementById("cab-bookings");
+    if (!box) return;
+    const user = currentUser();
+    if (!user) return;
+    const list = getBookings(user.email);
+    if (list.length === 0) {
+        box.innerHTML = '<p class="cab-empty">Записей пока нет. Оформите первую через форму слева - она появится здесь.</p>';
+        return;
+    }
+    box.innerHTML = "";
+    // Показываем свежие записи сверху
+    for (let i = list.length - 1; i >= 0; i--) {
+        const b = list[i];
+        const item = document.createElement("div");
+        item.className = "booking-item";
+        item.innerHTML =
+            '<div class="booking-info"><strong>' + b.type + "</strong>" +
+            "<div>" + (b.car && b.car !== "Не выбран" ? b.car + " · " : "") + b.date + "</div>" +
+            '<div class="booking-meta">Оформлена: ' + b.created + " · тел. " + b.phone + "</div></div>" +
+            '<button type="button" class="booking-cancel" data-book-index="' + i + '" aria-label="Отменить запись">Отменить</button>';
+        box.appendChild(item);
+    }
+    box.querySelectorAll("[data-book-index]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            const i = parseInt(btn.getAttribute("data-book-index"));
+            const list2 = getBookings(user.email);
+            list2.splice(i, 1);
+            setBookings(user.email, list2);
+            renderBookings();
+            showToast("Запись отменена");
+        });
+    });
+}
+
+// Избранное в кабинете: мини-каталог из сохранённых автомобилей
+function renderCabinetFavs() {
+    const wrap = document.getElementById("cab-favs");
+    if (!wrap) return;
+    const user = currentUser();
+    if (!user) return;
+    const favs = getFavs(user.email);
+    wrap.innerHTML = "";
+    if (favs.length === 0) {
+        wrap.innerHTML = '<p class="cab-empty">В избранном пока ничего нет. Нажмите сердечко на фото автомобиля в каталоге - он появится здесь.</p>';
+        return;
+    }
+    const list = CARS.filter(function (car) { return favs.indexOf(car.id) !== -1; });
+    for (const car of list) {
+        wrap.appendChild(buildCarCard(car));
+    }
+    updateFavButtons();
+}
+
+// ---------- Заявки с обычных форм тоже попадают в кабинет ----------
 function saveRequest(data) {
-    // Заявки - это массив объектов в памяти браузера
+    // Общий список заявок (как раньше)
     const key = "avtopride_requests";
     data.sent = new Date().toLocaleString(); // когда отправлена заявка
     const list = JSON.parse(localStorage.getItem(key) || "[]");
     list.push(data);
     localStorage.setItem(key, JSON.stringify(list));
+    // Для авторизованного пользователя дублируем запись в личный кабинет
+    const user = currentUser();
+    if (user) {
+        const mine = getBookings(user.email);
+        mine.push({
+            type: data.type,
+            car: data.car || "Не выбран",
+            date: data.date,
+            phone: data.phone,
+            created: new Date().toLocaleString("ru-RU")
+        });
+        setBookings(user.email, mine);
+    }
+}
+
+// ---------- Новогодний баннер: таймер до Нового года (День 9) ----------
+function initCountdown() {
+    const box = document.getElementById("ny-countdown");
+    if (!box) return;
+    function tick() {
+        const now = new Date();
+        const y = now.getFullYear();
+        // Первую неделю января показываем поздравление вместо обратного отсчёта
+        if (now.getMonth() === 0 && now.getDate() <= 7) {
+            box.textContent = "С Новым годом! Предложение действует весь январь";
+            return;
+        }
+        const target = new Date(y + 1, 0, 1, 0, 0, 0);
+        let diff = Math.max(0, target - now);
+        const days = Math.floor(diff / 86400000);
+        const hours = Math.floor(diff % 86400000 / 3600000);
+        const mins = Math.floor(diff % 3600000 / 60000);
+        const secs = Math.floor(diff % 60000 / 1000);
+        const hh = String(hours).padStart(2, "0");
+        const mm = String(mins).padStart(2, "0");
+        const ss = String(secs).padStart(2, "0");
+        box.textContent = "До Нового года: " + days + " дн. " + hh + ":" + mm + ":" + ss;
+    }
+    tick();
+    setInterval(tick, 1000);
 }
 
 // ---------- Форма на странице карточки авто ----------
@@ -272,7 +708,8 @@ function initRequestForm() {
             return;
         }
         saveRequest(data);
-        msg.textContent = "Заявка отправлена! Менеджер позвонит вам в течение 30 минут.";
+        msg.textContent = "Заявка отправлена! Менеджер позвонит вам в течение 30 минут." +
+            (currentUser() ? " Запись добавлена в личный кабинет." : "");
         msg.className = "success-msg";
         form.reset();
     });
@@ -310,7 +747,8 @@ function initContactForm() {
             return;
         }
         saveRequest(data);
-        msg.textContent = "Запись оформлена! Мы позвоним вам для подтверждения времени.";
+        msg.textContent = "Запись оформлена! Мы позвоним вам для подтверждения времени." +
+            (currentUser() ? " Запись добавлена в личный кабинет." : "");
         msg.className = "success-msg";
         form.reset();
     });
@@ -325,4 +763,11 @@ document.addEventListener("DOMContentLoaded", function () {
     initCarPage();
     initRequestForm();
     initContactForm();
+    initAuthNav();
+    initFavDelegation();
+    updateFavButtons();
+    initAuthForms();
+    renderCabinet();
+    renderCabinetFavs();
+    initCountdown();
 });

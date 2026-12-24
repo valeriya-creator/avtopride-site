@@ -6,6 +6,11 @@
 // css/style.css (блок «НОВОГОДНИЙ РЕЖИМ», класс «ny» на <html>).
 // Состояние хранится в localStorage («av-snow»).
 // При prefers-reduced-motion режим по умолчанию выключен.
+// ------------------------------------------------------------
+// Замена фирменных знаков: в новогоднем режиме эмблема в шапке
+// и значок во вкладке браузера меняются на файлы
+// emblem-new-year.svg, а в подвале появляется широкий логотип
+// logo-new-year.svg. Обычные знаки возвращаются при выключении.
 // ============================================================
 (function () {
     var KEY = "av-snow";
@@ -33,6 +38,58 @@
     // Включение и выключение праздничного оформления (класс на <html>)
     function applyMode(on) {
         document.documentElement.classList.toggle("ny", on);
+    }
+
+    // ---------- Замена логотипа, эмблемы и значка вкладки ----------
+    var origLogoSvg = null;   // исходная эмблема в шапке (inline SVG)
+    var origFavicon = null;   // исходный значок вкладки
+
+    function applyBrand(on) {
+        // 1. Эмблема в шапке: inline SVG меняется на новогоднюю эмблему
+        var logo = document.querySelector("a.logo");
+        if (logo) {
+            var svg = logo.querySelector("svg");
+            var img = logo.querySelector("img.logo-ny-img");
+            if (on) {
+                if (svg) {
+                    origLogoSvg = svg;
+                    var nyImg = document.createElement("img");
+                    nyImg.className = "logo-ny-img";
+                    nyImg.src = "emblem-new-year.svg";
+                    nyImg.alt = "";
+                    nyImg.width = 36;
+                    nyImg.height = 36;
+                    // Если файла нет (не загружен на GitHub) - вернём обычную эмблему
+                    nyImg.addEventListener("error", function () { applyBrand(false); });
+                    svg.replaceWith(nyImg);
+                }
+            } else if (!svg && origLogoSvg && img) {
+                img.replaceWith(origLogoSvg);
+            }
+        }
+
+        // 2. Значок во вкладке браузера (favicon)
+        var icon = document.querySelector('link[rel="icon"]');
+        if (icon) {
+            if (!origFavicon) origFavicon = icon.getAttribute("href");
+            icon.setAttribute("href", on ? "emblem-new-year.svg" : origFavicon);
+        }
+
+        // 3. Широкий новогодний логотип в подвале
+        var footer = document.querySelector("footer");
+        if (footer) {
+            var footLogo = footer.querySelector(".ny-footer-logo");
+            if (on && !footLogo) {
+                var fImg = document.createElement("img");
+                fImg.className = "ny-footer-logo";
+                fImg.src = "logo-new-year.svg";
+                fImg.alt = "Новогодний логотип АвтоПрайд";
+                fImg.addEventListener("error", function () { fImg.remove(); });
+                footer.insertBefore(fImg, footer.firstChild);
+            } else if (!on && footLogo) {
+                footLogo.remove();
+            }
+        }
     }
 
     function resize() {
@@ -89,6 +146,7 @@
 
     function apply(on) {
         applyMode(on);
+        applyBrand(on);
         btn.setAttribute("aria-pressed", String(on));
         btn.title = label(on);
         btn.setAttribute("aria-label", label(on));
