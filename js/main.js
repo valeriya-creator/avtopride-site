@@ -855,6 +855,7 @@ function revCounts(id, votes) {
 }
 
 let revRating = 0; // выбранная оценка в форме
+let revEditId = null; // id отзыва, который сейчас редактируется (только свои отзывы)
 
 function renderStarsPicker() {
     const box = document.getElementById("star-picker");
@@ -929,6 +930,10 @@ function renderReviews() {
             '" aria-label="Отметить отзыв бесполезным">👎 · ' + c[1] + "</button>" +
             '<button type="button" class="rev-btn report' + (reports[r.id] ? " done" : "") + '">' +
             (reports[r.id] ? "Жалоба отправлена" : "Пожаловаться") + "</button>" +
+            // Свои отзывы можно отредактировать и удалить
+            (r.id.slice(0, 2) === "u-" ?
+            '<button type="button" class="rev-btn rev-edit">Редактировать</button>' +
+            '<button type="button" class="rev-btn rev-del">Удалить</button>' : "") +
             "</div>";
 
         // Лайки: повторный клик снимает отметку, можно переключиться на дизлайк
@@ -956,8 +961,53 @@ function renderReviews() {
             renderReviews();
         });
 
+        // Редактирование своего отзыва: форма заполняется его данными
+        const editBtn = card.querySelector(".rev-edit");
+        if (editBtn) editBtn.addEventListener("click", function () { startRevEdit(r); });
+
+        // Удаление своего отзыва: с подтверждением, вместе с отметками и жалобой
+        const delBtn = card.querySelector(".rev-del");
+        if (delBtn) delBtn.addEventListener("click", function () {
+            if (!window.confirm("Удалить ваш отзыв безвозвратно?")) return;
+            const rest = getSavedReviews().filter(function (x) { return x.id !== r.id; });
+            localStorage.setItem(REVIEWS_KEY, JSON.stringify(rest));
+            const v = getVoteMap();
+            if (v[r.id]) { delete v[r.id]; localStorage.setItem(REV_VOTES_KEY, JSON.stringify(v)); }
+            const rep = getReportMap();
+            if (rep[r.id]) { delete rep[r.id]; localStorage.setItem(REV_REPORTS_KEY, JSON.stringify(rep)); }
+            if (revEditId === r.id) resetRevForm();
+            showToast("Отзыв удалён");
+            renderReviews();
+        });
+
         list.appendChild(card);
     }
+}
+
+// Включить режим правки своего отзыва: подставить данные в форму
+function startRevEdit(r) {
+    revEditId = r.id;
+    document.getElementById("rev-name").value = r.name;
+    document.getElementById("rev-text").value = r.text;
+    revRating = r.rating;
+    renderStarsPicker();
+    document.getElementById("rev-msg").textContent = "";
+    document.getElementById("rev-send").textContent = "Сохранить изменения";
+    document.getElementById("rev-cancel").style.display = "inline-block";
+    document.getElementById("rev-form-box").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+// Вернуть форму в режим «новый отзыв»
+function resetRevForm() {
+    revEditId = null;
+    revRating = 0;
+    renderStarsPicker();
+    const user = currentUser();
+    document.getElementById("rev-name").value = user ? user.name : "";
+    document.getElementById("rev-text").value = "";
+    document.getElementById("rev-msg").textContent = "";
+    document.getElementById("rev-send").textContent = "Отправить отзыв";
+    document.getElementById("rev-cancel").style.display = "none";
 }
 
 function initReviewsPage() {
@@ -974,6 +1024,12 @@ function initReviewsPage() {
 
     document.getElementById("rev-sort").addEventListener("change", renderReviews);
 
+    // Отмена редактирования
+    document.getElementById("rev-cancel").addEventListener("click", function () {
+        resetRevForm();
+        renderReviews();
+    });
+
     send.addEventListener("click", function () {
         const name = document.getElementById("rev-name").value.trim();
         const text = document.getElementById("rev-text").value.trim();
@@ -988,6 +1044,21 @@ function initReviewsPage() {
         }
         if (text.length < 10) {
             msg.textContent = "Расскажите подробнее - отзыв должен быть не короче 10 символов.";
+            return;
+        }
+        // Режим правки: обновляем существующий отзыв, дата сохраняется прежняя
+        if (revEditId) {
+            const list = getSavedReviews();
+            const idx = list.findIndex(function (x) { return x.id === revEditId; });
+            if (idx !== -1) {
+                list[idx].name = name;
+                list[idx].rating = revRating;
+                list[idx].text = text;
+                localStorage.setItem(REVIEWS_KEY, JSON.stringify(list));
+            }
+            resetRevForm();
+            showToast("Отзыв обновлён");
+            renderReviews();
             return;
         }
         const list = getSavedReviews();
